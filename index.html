@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practica Equacions de Primer Grau</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .math-font { font-family: 'Courier New', Courier, monospace; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-300">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">Resolució d'Equacions</h1>
+            <p class="text-indigo-100 text-sm opacity-90">Practica les equacions de primer grau</p>
+        </div>
+
+        <!-- Pantalla d'Inici -->
+        <div id="start-screen" class="p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <p class="text-gray-600">Ets a punt per començar? Resol tantes equacions com puguis.</p>
+                <div class="bg-indigo-50 p-4 rounded-lg border border-indigo-100">
+                    <p class="text-sm text-indigo-800 font-semibold italic">"Troba el valor de la incògnita x"</p>
+                </div>
+            </div>
+            <button onclick="startGame()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-200">
+                Comença a practicar
+            </button>
+        </div>
+
+        <!-- Pantalla de Joc -->
+        <div id="game-screen" class="p-8 hidden space-y-6">
+            <div class="flex justify-between items-center text-sm font-medium text-gray-500">
+                <span>Pregunta #<span id="question-count">1</span></span>
+                <span class="text-green-600">Encerts: <span id="current-score">0</span></span>
+            </div>
+
+            <div class="py-10 text-center">
+                <div id="equation-display" class="text-4xl math-font text-gray-800 tracking-wider">
+                    <!-- L'equació apareixerà aquí -->
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold">x =</span>
+                    <input type="number" id="user-answer" step="any" placeholder="?" 
+                           class="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none text-xl font-bold transition-colors">
+                </div>
+                
+                <button onclick="checkAnswer()" id="btn-check" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition-colors">
+                    Comprova la resposta
+                </button>
+            </div>
+
+            <div id="feedback" class="h-6 text-center text-sm font-bold opacity-0 transition-opacity">
+                <!-- Retroacció -->
+            </div>
+
+            <hr class="border-gray-100">
+
+            <button onclick="endGame()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold py-2 rounded-lg text-sm transition-colors">
+                Finalitzar i veure l'informe
+            </button>
+        </div>
+
+        <!-- Pantalla d'Informe Final -->
+        <div id="report-screen" class="p-8 hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Informe Final</h2>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-green-50 p-4 rounded-xl text-center">
+                    <p class="text-xs text-green-600 uppercase font-bold tracking-wider">Encerts</p>
+                    <p id="final-correct" class="text-3xl font-bold text-green-700">0</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-xl text-center">
+                    <p class="text-xs text-red-600 uppercase font-bold tracking-wider">Errors</p>
+                    <p id="final-errors" class="text-3xl font-bold text-red-700">0</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-4">
+                <p class="text-sm font-bold text-gray-500 mb-3 border-b pb-2">Resum de la sessió:</p>
+                <div id="history-list" class="max-h-60 overflow-y-auto space-y-2 text-sm">
+                    <!-- Llista d'equacions resoltes -->
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-colors">
+                Torna a provar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentEquation = { a: 0, b: 0, x: 0, display: "" };
+        let stats = {
+            total: 0,
+            correct: 0,
+            errors: 0,
+            history: []
+        };
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('report-screen').classList.add('hidden');
+            stats = { total: 0, correct: 0, errors: 0, history: [] };
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            // Generem una equació tipus ax + b = c
+            // Per garantir solucions enteres fàcils, primer triem x i a, b
+            const x = Math.floor(Math.random() * 21) - 10; // x entre -10 i 10
+            const a = Math.floor(Math.random() * 10) + 1;  // a entre 1 i 10
+            const b = Math.floor(Math.random() * 21) - 10; // b entre -10 i 10
+            const c = a * x + b;
+
+            // Construcció del text de l'equació
+            let sign = b >= 0 ? "+" : "-";
+            let bAbs = Math.abs(b);
+            
+            currentEquation = {
+                a: a,
+                b: b,
+                c: c,
+                x: x,
+                display: `${a === 1 ? '' : a}x ${sign} ${bAbs} = ${c}`
+            };
+
+            document.getElementById('equation-display').innerText = currentEquation.display;
+            document.getElementById('user-answer').value = "";
+            document.getElementById('user-answer').focus();
+            document.getElementById('feedback').classList.add('opacity-0');
+            document.getElementById('question-count').innerText = stats.total + 1;
+            document.getElementById('current-score').innerText = stats.correct;
+        }
+
+        function checkAnswer() {
+            const userVal = parseFloat(document.getElementById('user-answer').value);
+            const feedbackEl = document.getElementById('feedback');
+            
+            if (isNaN(userVal)) return;
+
+            stats.total++;
+            let isCorrect = userVal === currentEquation.x;
+
+            if (isCorrect) {
+                stats.correct++;
+                feedbackEl.innerText = "✨ Correcte! Molt bé.";
+                feedbackEl.className = "h-6 text-center text-sm font-bold text-emerald-600 opacity-100";
+            } else {
+                stats.errors++;
+                feedbackEl.innerText = `❌ Oh! La resposta era ${currentEquation.x}.`;
+                feedbackEl.className = "h-6 text-center text-sm font-bold text-red-600 opacity-100";
+            }
+
+            stats.history.push({
+                eq: currentEquation.display,
+                user: userVal,
+                correct: currentEquation.x,
+                status: isCorrect
+            });
+
+            // Bloquem botó momentàniament
+            const btn = document.getElementById('btn-check');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+                nextQuestion();
+            }, 1500);
+        }
+
+        function endGame() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('report-screen').classList.remove('hidden');
+
+            document.getElementById('final-correct').innerText = stats.correct;
+            document.getElementById('final-errors').innerText = stats.errors;
+
+            const list = document.getElementById('history-list');
+            list.innerHTML = "";
+            
+            if (stats.history.length === 0) {
+                list.innerHTML = "<p class='text-gray-400 italic text-center'>No s'ha resolt cap equació.</p>";
+                return;
+            }
+
+            stats.history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `flex justify-between items-center p-2 rounded ${item.status ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+                div.innerHTML = `
+                    <span class="math-font">${item.eq}</span>
+                    <span>Tu: ${item.user} ${item.status ? '✅' : '❌ (era ' + item.correct + ')'}</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function resetGame() {
+            document.getElementById('report-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        // Permetre prémer Enter per respondre
+        document.getElementById('user-answer').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+    </script>
+</body>
+</html>
